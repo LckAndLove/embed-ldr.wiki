@@ -22,4 +22,4 @@ ECAT 是用于 EtherCAT FoE 固件升级的 C99 组件。本 Wiki 汇总快速�
 - [系统架构说明](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/architecture/SAD-v0.1.md)
 - [SOES 接入分析](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/architecture/soes-integration-options.md)
 
-此 Wiki 是面向集成者的操作入口；格式规范和架构设计文档仍以仓库 docs/ 中的原始文件为准。
+此 Wiki 是面向集成者的操作入口；格式规范和架构设计文档仍以仓库 `docs/` 中的原始文件为准。
