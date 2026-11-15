@@ -14,12 +14,26 @@ make test
 
 宿主用例验证软件契约和模拟故障路径，不测量目标 Flash 擦写时间、总线挂起、掉电原子性、真实 SSC 交互或真实主站行为。
 
+## 多通道与边界测试
+
+`make test` 包含注册表、权限、双向传输、端点与多管理器会话的宿主测试；也可单独运行：
+
+```sh
+make test-target-registry
+make test-transfer-bidirectional
+make test-transport-endpoint
+make test-asan
+make test-sentinels
+```
+
+这些测试使用模拟驱动，不能证明物理通信、掉电恢复或实际 32 位设备运行。32 位目标交叉编译若环境不支持会明确跳过；即使编译成功也不代表已在目标动态运行。产品集成应验证各通道对各目标的允许/拒绝、导入导出、中断与超时、越界、失败清理及共享设备互斥。
+
 ## SOES 集成测试
 
 SOES 源码不随仓库分发。需要先获取项目使用的固定版本，并按 [`examples/bootloader_soes/README.md`](https://github.com/lckandyou-cmyk/ecat/blob/main/examples/bootloader_soes/README.md) 选择其要求的文件目录，再运行：
 
 ```sh
-make test-soes SOES_DIR=/path/to/soes-test-files
+make test-soes SOES_DIR=/path/to/soes-test-files SOES_HASH_STRICT=1
 make test-bootloader SOES_DIR=/path/to/soes-test-files
 ```
 

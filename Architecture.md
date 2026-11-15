@@ -13,6 +13,14 @@ ECAT 将升级流程拆成四层：
 
 项目不包含 EtherCAT 协议栈、MCU 厂商 Flash 驱动或 Bootloader 启动交接逻辑。集成工程负责串行化协议栈与核心调用，并提供设备本地身份、分区、升级结果和失败恢复策略。
 
+## 多入口与目标区块
+
+FoE 与宿主文件流适配器通过 `ecat_upgrade_t` 使用固件核心。自定义双向通道可通过 `ecat_transport_endpoint_t`、`ecat_transfer_t` 和 `ecat_target_registry_t` 注册目标并导入或导出数据；它们不是同一个入口 API。共享一个核心的管理器使用共享会话，调用必须串行化；独立核心或管理器共享物理设备时，集成方须另行保证互斥。
+
+注册表默认可容纳 16 个目标；普通数据目标可由集成方注册，固件导入目前仍须映射核心已启用的 1～4 号目标。ACL 默认关闭，启用白名单后检查通道、目标和读写权限；ACL 不提供通道身份认证。签名验证及防回滚依设备配置决定，不能假设默认开启。
+
+FoE 是默认构建入口，文件流参考入口可选；仓库没有内置 UART/CAN 等物理通信驱动。双向管理器目前同步工作，其目标描述符的异步标志尚未实现。接口、构建范围和示例见[多通道与目标区块指南](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/multichannel-bidirectional-framework.md)。
+
 ## 固件数据流
 
 ```text

@@ -1,12 +1,13 @@
 # ECAT Wiki
 
-ECAT 是用于 EtherCAT FoE 固件升级的 C99 组件。本 Wiki 汇总快速上手、系统架构、移植、协议栈接入、固件包工具和故障排查资料。
+ECAT 是面向嵌入式设备的 C99 固件升级与数据传输组件：默认提供 EtherCAT FoE 固件升级入口，也提供目标注册、可定制通道和同步双向数据导入/导出接口。本 Wiki 汇总快速上手、系统架构、移植、协议栈接入、固件包工具和故障排查资料。
 
 > 项目仍处于研发阶段。宿主测试不能替代目标 MCU、真实协议栈和主站上的联调验证。本文会标明结论的验证范围。
 
 ## 导航
 
 - [快速开始](https://github.com/lckandyou-cmyk/ecat/wiki/Getting-Started)
+- [多通道与目标区块指南](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/multichannel-bidirectional-framework.md)
 - [架构概览](https://github.com/lckandyou-cmyk/ecat/wiki/Architecture)
 - [MCU 移植指南](https://github.com/lckandyou-cmyk/ecat/wiki/Porting-Guide)
 - [协议栈接入](https://github.com/lckandyou-cmyk/ecat/wiki/Stack-Integration)

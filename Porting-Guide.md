@@ -19,6 +19,22 @@
 
 物理基址、分区上限、目标 ID 映射和允许的硬件版本只能来自设备本地配置。不得使用 FoE 文件名、WRQ 参数或 EFW 包中的数据作为物理地址或擦写长度上限。确保每次地址与长度计算都不会越过分区，也不会覆盖 Bootloader、配置区或其他目标。
 
+### 配置头与多编译单元
+
+将模板复制到工程的配置目录，并保证核心及所有包含公开头文件的编译单元使用同一配置。Shell 命令中应保留宏值的双引号：
+
+```sh
+cc -Iinclude -I/path/to/config '-DECAT_FOE_CONFIG_HEADER="ecat_foe_conf.h"' -c src/ecat_foe_core.c
+```
+
+缓冲区尺寸配置不一致时会出现未定义的 `ecat_foe_config_abi_...` 链接符号。注册表的 `ECAT_TARGET_REGISTRY_MAX_BLOCKS` 和 `ECAT_TARGET_REGISTRY_MAX_ACL_RULES` 同样必须跨编译单元一致，错配会产生 `ecat_target_registry_abi_...` 链接错误；对应头文件要求编译器支持 `used` 和 `retain` 属性。
+
+### 多目标与双向传输
+
+普通数据目标通过注册表配置本地容量、权限、驱动和上下文；固件导入仍需与核心已启用目标 1～4 的驱动及上下文一致。注册表默认容量为 16；ACL 默认关闭，启用后须为所需通道和目标授予权限。自定义通道身份验证由集成方负责。
+
+导出使用只读接口：无生命周期的纯 read 驱动要求 `read_open`、`read_close` 和 `io.init` 均为空；需要只读打开时必须提供成对的 `read_open` / `read_close`。仅有写生命周期 `io.init` 且没有安全只读关闭时，导出会被拒绝；不能把写提交或写中止用作只读关闭。完整流程见[多通道指南](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/multichannel-bidirectional-framework.md)。
+
 ## 3. 实现目标驱动
 
 根据 [`include/ecat_foe_target.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_foe_target.h) 实现介质回调：

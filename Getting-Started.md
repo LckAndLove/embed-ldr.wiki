@@ -2,7 +2,7 @@
 
 ## 适用范围
 
-ECAT 提供 C99 FoE 升级核心、EFW 包解析器和目标存储驱动接口。你需要自行提供 EtherCAT 从站协议栈、板级存储驱动、设备分区配置和 Bootloader 启动逻辑。仓库中的 SOES 与 SSC 材料是接入参考及宿主验证，不代表真实板卡已完成联调。
+ECAT 提供 C99 固件升级核心、EFW 包解析器、目标存储驱动及可扩展的同步双向数据传输接口。你需要自行提供 EtherCAT 从站协议栈、板级存储驱动、设备分区配置和 Bootloader 启动逻辑。仓库中的 SOES 与 SSC 材料是接入参考及宿主验证，不代表真实板卡已完成联调。
 
 ## 获取仓库并检查固件包
 
@@ -32,6 +32,17 @@ CLI 脚本 `ecat-efw` 使用 Python 3。签名和验签额外需要 PyNaCl/libso
 ```
 
 `inspect` 输出详细格式校验，`info` 显示主要元数据和 CRC 结果。CRC 用于检测意外损坏，不认证固件来源；检查包也不能证明目标设备兼容或映像可启动。格式字段和签名覆盖范围见 [EFW v2 格式规范](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/spec/efw-format-v0.2.md)。
+
+## 选择构建入口
+
+仓库的 Make 构建默认启用 FoE、关闭文件流参考入口。下面的第二条命令关闭 FoE 并启用文件流；它不依赖内置 UART/CAN 驱动。构建要求 POSIX Make 工具链。
+
+```sh
+make build-upgrade
+make build-upgrade ENABLE_FOE=0 ENABLE_FILE=1 UPGRADE_BUILD_DIR=build/file-upgrade
+```
+
+需要自定义通道或多个数据区块时，先阅读[多通道与目标区块指南](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/multichannel-bidirectional-framework.md)，再按板级协议实现传输适配器。目标注册、ACL、读写驱动和调用顺序须由集成方配置；单独关闭入口不会从当前静态库移除全部通用框架源码。
 
 ## 从示例开始集成
 

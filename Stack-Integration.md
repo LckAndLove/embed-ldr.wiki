@@ -2,6 +2,12 @@
 
 协议栈适配层负责把 FoE 生命周期映射到核心 API：验证 WRQ 和本地目标，按序转发 DATA，处理传输中止，并在升级结束后反映最终提交结果。适配应遵从该协议栈的调用约定，不绕过邮箱长度、密码或状态机检查。协议栈调用与核心/驱动操作需要串行化。
 
+## 可选入口与自定义通道
+
+FoE 和文件流参考适配器使用 `ecat_upgrade_t`；自定义双向通道使用 `ecat_transport_endpoint_t` 和 `ecat_transfer_t`。它们可共享同一核心的租约，但使用不同接口；首个管理器须比其余共享该核心的管理器存活更久，多个传输管理器须绑定同一注册表。独立核心共享物理存储时，还需要板级互斥。
+
+FoE 默认启用，宿主文件流可通过构建变量开启；UART/CAN 等物理驱动不在仓库内，集成方负责接入与认证。双向传输层目前不实现异步目标调度；下述 SSC 异步能力属于原有升级路径。参见[多通道指南](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/multichannel-bidirectional-framework.md)。
+
 ## SOES
 
 仓库提供可编译的 SOES Bootloader 接入参考，入口见 [`examples/bootloader_soes/README.md`](https://github.com/lckandyou-cmyk/ecat/blob/main/examples/bootloader_soes/README.md)。示例通过邮件箱前置检查和后置处理钩子配合 SOES 原生 FoE 流程：前置检查请求上下文，原生栈继续执行密码和状态校验，后置处理再激活核心会话或修正响应。按示例的调用顺序和邮箱槽位约定接入，不应直接复制它的板级地址或配置值。
