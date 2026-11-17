@@ -16,12 +16,14 @@ make test
 
 ## 多通道与边界测试
 
-`make test` 包含注册表、权限、双向传输、端点与多管理器会话的宿主测试；也可单独运行：
+`make test` 包含单一目标注册表（含扩展目标 `T0005`～`TFFFF` 与静态 ABI 符号防混链检查）、ACL 权限、同步/异步双向传输、端点、端到端多通道仲裁以及静态库构建矩阵的宿主测试；也可单独运行：
 
 ```sh
 make test-target-registry
 make test-transfer-bidirectional
 make test-transport-endpoint
+make test-end-to-end
+make test-upgrade-build
 make test-asan
 make test-sentinels
 ```

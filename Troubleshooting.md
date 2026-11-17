@@ -10,9 +10,11 @@
 - **签名显示存在但未验证**：用 `info --public-key` 指定匹配公钥。即便 CLI 验签成功，设备也只有在本地启用验签并配置受信公钥和后端时才会强制验签。
 - **输出文件已存在**：为输出指定新路径；CLI 默认不覆盖。
 
+- **编译链接时报 `ecat_foe_config_abi_v3_...` 或 `ecat_target_registry_abi_v2_...` 未定义**：说明不同编译单元使用了不一致的 `ecat_foe_conf.h` / 容量宏定义，或残留了旧版本编译的目标文件。请清理全部对象文件，确保所有包含公开头的编译单元使用完全相同的宏配置后重新编译。
+
 ## FoE 请求与传输问题
 
-- **WRQ 被拒绝**：检查文件名语法、项目名、目标启用状态、访问密码和从站是否处于允许升级的状态。具体错误映射见 [`include/ecat_foe_core.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_foe_core.h)。
+- **WRQ 被拒绝**：检查适配器是否已调用 `bind_transfer` 绑定统一传输管理器、文件名语法与总长（线上请求名须 `<= 31` 字节，目标段 `1..4` 为 `MCU`/`FPGA`/`SII`/`EEPROM`，`5..65535` 为唯一大写四位十六进制 `T0005`～`TFFFF`）、项目名、注册表中目标启用状态与类型（固件通道仅接受 `ECAT_TARGET_TYPE_FIRMWARE`，且原生 SOES 会拒绝 `asynchronous = true` 的目标）、访问密码以及从站是否处于允许升级的状态。具体错误映射见 [`include/ecat_foe_core.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_foe_core.h)。
 - **传输中途失败或出现 BUSY**：确认数据包序号与重试内容一致、异步主循环持续调用 poll，并且协议回调、poll 和 abort 没有并发运行。BUSY 表示异步操作仍待完成；应按协议栈约定重试原包。
 - **主站报告完成，但设备未提交映像**：检查核心结束状态、驱动 `finalize`/`finalize_with_version_floor`、读回 CRC、验签与设备有效标记。不要只根据最终 ACK 判断成功；SOES 某些已分析版本的零长度结束路径可能忽略关闭回调错误。
 - **升级中断后无法开始新会话**：检查适配层是否将协议栈 ERR、离开 BOOT 或本地超时通知到核心和驱动，并确认异常清理后存储仍处于无效状态。

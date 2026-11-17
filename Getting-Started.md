@@ -2,7 +2,7 @@
 
 ## 适用范围
 
-ECAT 提供 C99 固件升级核心、EFW 包解析器、目标存储驱动及可扩展的同步双向数据传输接口。你需要自行提供 EtherCAT 从站协议栈、板级存储驱动、设备分区配置和 Bootloader 启动逻辑。仓库中的 SOES 与 SSC 材料是接入参考及宿主验证，不代表真实板卡已完成联调。
+ECAT 提供 C99 固件升级核心、EFW 包解析器、单一目标注册表及同步/异步双向固件与数据传输接口。你需要自行提供 EtherCAT 从站协议栈、板级存储驱动、设备分区配置和 Bootloader 启动逻辑。仓库中的 SOES 与 SSC 材料是接入参考及宿主验证，不代表真实板卡已完成联调。
 
 ## 获取仓库并检查固件包
 
@@ -22,7 +22,7 @@ CLI 脚本 `ecat-efw` 使用 Python 3。签名和验签额外需要 PyNaCl/libso
   -o app.efw
 ```
 
-`pack` 不编译固件。`-p` 是项目 ID，`-d` 是硬件 ID，`-t` 是目标类型，`-v` 是四段版本号；这些值应与设备本地兼容策略一致。输出路径默认不能覆盖已有文件。完整参数以 `./ecat-efw pack --help` 为准。
+`pack` 不编译固件。`-p` 是项目 ID，`-d` 是硬件 ID，`-t` 是目标标识（`1..4` 支持 `MCU`/`FPGA`/`SII`/`EEPROM` 或数字，`5..65535` 支持唯一大写四位十六进制 `T0005`～`TFFFF` 或数字），`-v` 是四段版本号；这些值应与设备本地兼容策略一致。输出路径默认不能覆盖已有文件。完整参数以 `./ecat-efw pack --help` 为准。
 
 检查生成的包：
 
@@ -42,7 +42,7 @@ make build-upgrade
 make build-upgrade ENABLE_FOE=0 ENABLE_FILE=1 UPGRADE_BUILD_DIR=build/file-upgrade
 ```
 
-需要自定义通道或多个数据区块时，先阅读[多通道与目标区块指南](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/multichannel-bidirectional-framework.md)，再按板级协议实现传输适配器。目标注册、ACL、读写驱动和调用顺序须由集成方配置；单独关闭入口不会从当前静态库移除全部通用框架源码。
+需要自定义通道或多个固件/数据区块时，先阅读[多通道与目标区块指南](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/multichannel-bidirectional-framework.md)与[可注册固件目标设计](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/architecture/custom-firmware-targets.md)，再按板级协议实现传输适配器。固件与数据目标均在同一 `ecat_target_registry_t` 中注册，ACL、读写驱动和调用顺序须由集成方配置；单独关闭入口不会从当前静态库移除全部通用框架源码。
 
 ## 从示例开始集成
 

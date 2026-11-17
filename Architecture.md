@@ -2,24 +2,25 @@
 
 ## 组件边界
 
-ECAT 将升级流程拆成四层：
+ECAT 将升级与双向数据传输拆成五层：
 
 | 层 | 职责 | 仓库入口 |
 | --- | --- | --- |
-| EFW 工具 | 将现有映像封装为包，并检查格式、元数据和 CRC | [`ecat-efw`](https://github.com/lckandyou-cmyk/ecat/blob/main/ecat-efw)、[`tools/`](https://github.com/lckandyou-cmyk/ecat/blob/main/tools) |
-| FoE 核心 | 验证请求与 EFW 流、管理会话和校验、调用目标驱动 | [`include/ecat_foe_core.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_foe_core.h)、[`src/`](https://github.com/lckandyou-cmyk/ecat/blob/main/src) |
-| 协议栈适配 | 将具体从站栈的 FoE 回调、邮箱和状态机事件映射到核心 | [`include/ecat_foe_soes.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_foe_soes.h)、[`include/ecat_foe_ssc.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_foe_ssc.h) |
-| 目标存储驱动 | 通过设备本地分区配置擦写、回读、失效标记和提交固件 | [`include/ecat_foe_target.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_foe_target.h) |
+| EFW 工具 | 将现有映像封装为包，并检查格式、元数据、签名和 CRC | [`ecat-efw`](https://github.com/lckandyou-cmyk/ecat/blob/main/ecat-efw)、[`tools/`](https://github.com/lckandyou-cmyk/ecat/blob/main/tools) |
+| 协议与通道适配 | 将 SOES / SSC FoE 回调、宿主文件流或自定义端点事件映射至统一传输层 | [`include/ecat_foe_soes.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_foe_soes.h)、[`include/ecat_foe_ssc.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_foe_ssc.h)、[`include/ecat_transport_endpoint.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_transport_endpoint.h) |
+| 统一传输与目标注册 | 独占会话租约仲裁、单一目标注册表、ACL 检查及同步/异步双向流调度 | [`include/ecat_transfer.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_transfer.h)、[`include/ecat_target_registry.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_target_registry.h) |
+| 固件升级核心 | 验证 EFW 头与身份策略、执行擦写/回读双重 CRC、可选验签与防回滚提交 | [`include/ecat_foe_core.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_foe_core.h)、[`include/ecat_foe_core_async.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_foe_core_async.h) |
+| 目标存储驱动 | 通过设备本地分区配置执行同步或异步擦写、回读、失效标记和提交 | [`include/ecat_foe_target.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_foe_target.h)、[`include/ecat_foe_target_async.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_foe_target_async.h) |
 
 项目不包含 EtherCAT 协议栈、MCU 厂商 Flash 驱动或 Bootloader 启动交接逻辑。集成工程负责串行化协议栈与核心调用，并提供设备本地身份、分区、升级结果和失败恢复策略。
 
-## 多入口与目标区块
+## 多入口与单一目标注册表
 
-FoE 与宿主文件流适配器通过 `ecat_upgrade_t` 使用固件核心。自定义双向通道可通过 `ecat_transport_endpoint_t`、`ecat_transfer_t` 和 `ecat_target_registry_t` 注册目标并导入或导出数据；它们不是同一个入口 API。共享一个核心的管理器使用共享会话，调用必须串行化；独立核心或管理器共享物理设备时，集成方须另行保证互斥。
+FoE（SOES / SSC）、宿主文件流参考入口（[`include/ecat_transfer_file.h`](https://github.com/lckandyou-cmyk/ecat/blob/main/include/ecat_transfer_file.h)）与自定义双向通道（`ecat_transport_endpoint_t`）统一接入 `ecat_transfer_t` 并共享同一个 `ecat_target_registry_t`（旧兼容包装已移除）。共享一个核心的传输管理器复用同一独占租约，调用必须串行化；独立管理器共享物理设备时，集成方须另行保证板级互斥。
 
-注册表默认可容纳 16 个目标；普通数据目标可由集成方注册，固件导入目前仍须映射核心已启用的 1～4 号目标。ACL 默认关闭，启用白名单后检查通道、目标和读写权限；ACL 不提供通道身份认证。签名验证及防回滚依设备配置决定，不能假设默认开启。
+`ecat_target_registry_t` 是全库固件（`ECAT_TARGET_TYPE_FIRMWARE`）与普通数据（`ECAT_TARGET_TYPE_DATA`）目标的唯一权威配置：支持任意非零 `uint16_t` 稀疏目标 ID（`1..65535`，其中 `1..4` 规范名为 `MCU`/`FPGA`/`SII`/`EEPROM`，`5..65535` 唯一规范名为 `T0005`～`TFFFF`），总槽位数受 `ECAT_TARGET_REGISTRY_MAX_BLOCKS` 静态约束（默认 16），全程零动态内存分配。ACL 默认关闭，启用白名单后按通道、目标和读写方向校验权限；ACL 不提供通道身份认证。签名验证及防回滚依设备本地配置决定，不能假设默认开启。
 
-FoE 是默认构建入口，文件流参考入口可选；仓库没有内置 UART/CAN 等物理通信驱动。双向管理器目前同步工作，其目标描述符的异步标志尚未实现。接口、构建范围和示例见[多通道与目标区块指南](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/multichannel-bidirectional-framework.md)。
+FoE 是默认构建入口，文件流参考入口可选；仓库没有内置 UART/CAN 等物理通信驱动。`ecat_transfer_t` 同时支持同步与非阻塞异步的固件及数据导入/导出调度（原生 SOES 仍为纯同步协议机，遇到异步目标会在前置钩子拒绝）。详细架构与契约见[统一传输架构](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/architecture/unified-transfer-architecture.md)、[可注册固件目标设计](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/architecture/custom-firmware-targets.md)与[多通道与目标区块指南](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/multichannel-bidirectional-framework.md)。
 
 ## 固件数据流
 

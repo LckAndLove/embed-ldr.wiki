@@ -16,7 +16,7 @@
 ./ecat-efw info app.efw
 ```
 
-命令格式以 `./ecat-efw --help` 和 `./ecat-efw pack --help` 为准。包名、项目 ID、硬件 ID、目标类型和四段版本应与接收设备本地配置匹配。CLI 默认拒绝覆盖现有输出。`inspect` 提供详细结构检查，`info` 适合快速查看元数据和 CRC；没有公钥时，签名只会被显示为存在，不能据此判断签名有效。
+命令格式以 `./ecat-efw --help` 和 `./ecat-efw pack --help` 为准。包名、项目 ID、硬件 ID、目标标识（`-t` 支持 `1..4` 的 `MCU`/`FPGA`/`SII`/`EEPROM` 与 `5..65535` 的大写四位十六进制 `T0005`～`TFFFF` 或对应正整数；严格拒绝 `0`、`>65535`、`T0000`～`T0004` 及小写十六进制）和四段版本应与接收设备本地配置匹配；使用 `--foe-packet-size` 填充规避整倍结束包时，双字节 `0xFF` 尾对齐仅作用于 `SII`（`target_id == 3`）。CLI 默认拒绝覆盖现有输出。`inspect` 提供详细结构检查，`info` 适合快速查看元数据和 CRC；没有公钥时，签名只会被显示为存在，不能据此判断签名有效。
 
 EFW v2 字段布局、版本规则和签名覆盖内容以[格式规范](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/spec/efw-format-v0.2.md)为准。历史 EFW v1 文档保留在 [`docs/spec/efw-format-v0.1.md`](https://github.com/lckandyou-cmyk/ecat/blob/main/docs/spec/efw-format-v0.1.md)，当前解析器只接受统一格式；旧包应按当前规范重新打包。
 
